@@ -100,4 +100,4 @@ The model is a simplified [ACT](https://arxiv.org/abs/2304.13705): same action c
 
 ## Credits
 
-- The simulator is [panda-tabletop-sim](https://github.com/Aaronzkd/panda-tabletop-sim), from the Atomic Policy authors (MIT license).
+- The simulator is [panda-tabletop-sim](https://github.com/Aaronzkd/panda-tabletop-sim) (MIT license), built by Kaidi for Atomic Policy, a research paper I co-authored.

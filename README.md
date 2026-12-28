@@ -14,37 +14,43 @@ I drove a simulated Franka Panda by keyboard, recorded 80 demos, and trained a s
 | Same policy | within ±45° | 26% |
 | 80 demos (30 added between 10° and 45°) | within ±45° | **64%** |
 
-Each score is 100 new layouts. A pass means the drawer is open more than 10 cm **and** the gripper is holding the handle. Both policies trained for 3,000 steps, one run each.
+Each score is 100 new layouts that I never used for training or tuning. A pass means the drawer is open more than 10 cm **and** the gripper is holding the handle. Both policies trained for 3,000 steps, one run each.
 
-The first policy was nearly perfect at the angles it trained on. Past them it broke: the widest clean grasp I could confirm on video was about 14°. Adding 30 demos across the full range took it from 26% to 64%.
+The two ±45° tests use the same layouts, so the main difference between those policies is their data.
 
-## What went wrong, and how I fixed it
+## How far does it generalize?
 
-### 1. Low loss, 0 for 18
+I trained the first policy only on drawers within ±10°, then tested it at up to 45° to find where it breaks.
 
-My first policy trained without errors, then parked above the handle every time. I had normalized the training data with a separate mean and standard deviation for each demo, but deployment used statistics from the whole dataset. A target height of 0.82 m came out as 0.97 m. After I used the same statistics in both places, it opened the drawer in 50 of 50 layouts within ±10° (by my original check, which only asked if the drawer was open).
+| Drawer angle | What happened |
+| --- | --- |
+| Up to about 15° | Clean grasps |
+| About 16° to 22° | The drawer opened, but every pass I checked on video was a lucky snag |
+| Past 22° | Never opened |
 
-### 2. Stuck above the handle
+So it stretched about 5° past its training data, then failed. That told me what to record next: 30 demos between 10° and 45°.
 
-![Arm frozen above the handle](media/stuck.gif)
+## What I learned
 
-*Double speed.*
-
-The policy predicts 10 actions at a time and runs 5 before looking again. When I ran only 1, the arm froze above the handle. At that point, the most common first step in my demos barely moves, so that is what each chunk started with. The next observation looked nearly the same, so the policy made the same prediction again. Running 5 steps breaks the loop.
-
-### 3. A pass that wasn't
+### A pass isn't always a pass
 
 ![Closed gripper snagging the handle](media/snag.gif)
 
 *Half speed.*
 
-When I first tested wider angles, one of the passes looked off. On video, the gripper closed beside the handle, then snagged it on the way back. My success check only asked if the drawer was open, so I added the grasp requirement and used it for the results above.
+One wide-angle pass looked off, so I watched the video. The gripper had closed beside the handle, then snagged it on the way back. My success check only asked if the drawer was open. I changed it to require a real grasp, which made the test harder and the scores honest.
 
-### 4. An 84% that was really 64%
+### Looking more often can make it worse
 
-I first scored this policy at 42 of 50. But I had been comparing policies on those same 50 layouts, so the winner's score was partly luck. On 100 fresh layouts it dropped to 64%, which is the number I report.
+![Arm frozen above the handle](media/stuck.gif)
 
-I also retrained with up to 10,000 steps. On the original 50 layouts, that run went 15, 33, 33, 37, 37 (at 2,000 to 10,000 steps). Training longer helped, then leveled off.
+*Double speed.*
+
+The policy predicts 10 actions at a time and runs 5 before looking again. I tried running only 1, and the arm froze above the handle. At that point, the most common first step in my demos barely moves, so that is what each chunk started with. The next observation looked nearly the same, so the policy made the same prediction again. Running 5 steps breaks the loop.
+
+### Low loss doesn't mean it works
+
+An early version trained without errors, then failed 18 out of 18 times. The training data and the deployed policy were normalized with different statistics, so a target height of 0.82 m came out as 0.97 m. The loss looked fine because it never sees that mismatch.
 
 ## What still fails
 
